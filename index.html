@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>晴天・新加坡</title>
+<meta name="claude:search" content="手機直式的旅行行程小程式，用底部分頁切換總覽與四天行程，每天可切換行程、交通和景點美食，還有地鐵、伴手禮、雨天備案、行李清單和預算。米白底配深藍和磚紅，像一本隨身旅遊手冊。">
+<meta name="theme-color" content="#16263A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="晴天新加坡">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+/* VOICE  輕快、像朋友幫你整理好的旅遊手冊
+   IDEA   一本口袋旅遊手冊＋演唱會票根
+   PICTURE 每天一張滿版照片當封面，行程是時間掛在左邊的清單
+   COLOUR  米白紙、深夜藍、磚紅（地鐵）、墨綠（走路）、金黃（演唱會）
+   TYPE    Noto Serif TC 標題＋系統黑體內文；LAYOUT 單欄、底部分頁 */
+:root{color-scheme:light dark;
+--bg:light-dark(#F6F2EA,#101B28);--card:light-dark(#FFFDF8,#18283A);--ink:light-dark(#16263A,#EEE7DA);--mute:light-dark(#5E6672,#A9B2BE);
+--line:light-dark(#E4DCCD,#2A3B50);--red:#C2412D;--teal:light-dark(#2D6E64,#4FA394);--navy:#16263A;--gold:#E9C46A;--sky:light-dark(#D3E4EF,#1C3348);--peach:light-dark(#F7DFD3,#3A2A28)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:70px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:"Noto Serif TC","Songti TC",Georgia,serif;margin:0;line-height:1.2;text-wrap:balance}
+a{color:inherit;text-decoration-color:color-mix(in srgb,var(--red) 55%,transparent);text-underline-offset:3px}
+img{display:block;max-width:100%}
+.wrap{max-width:720px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{position:relative;min-height:min(62vh,520px);display:flex;align-items:flex-end;color:#fff;background:var(--navy);overflow:hidden}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(16,27,40,.15) 0%,rgba(16,27,40,.25) 40%,rgba(16,27,40,.92) 100%)}
+.hero .in{position:relative;z-index:1;padding:calc(24px + env(safe-area-inset-top)) 20px 26px;width:100%;max-width:720px;margin:0 auto}
+.kick{font-size:14px;color:var(--gold);letter-spacing:.04em}
+.hero h1{font-size:clamp(40px,12vw,64px);font-weight:900;margin:4px 0 6px}
+.hero p{margin:0;opacity:.9}
+.day-hero{min-height:300px}
+.day-hero h1{font-size:clamp(26px,7vw,36px);font-weight:800;margin:8px 0 6px}
+.badge{display:inline-block;background:var(--red);color:#fff;font:700 15px/1 Georgia,serif;padding:6px 10px;border-radius:8px;margin-right:8px;letter-spacing:.05em}
+</style>
+
+<main id="app" class="app" aria-live="polite"></main>
+
+<style>
+.sec{padding:22px 16px 6px}
+.sec>h2{font-size:24px;margin-bottom:12px}
+.sub{font-size:14px;color:var(--mute);margin:-6px 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.facts .card b{display:block;font:800 20px/1.3 Georgia,"Noto Serif TC",serif}
+.facts .card span{font-size:13px;color:var(--mute)}
+.facts .card i{font-style:normal;font-size:13px;color:var(--mute)}
+.daylist{display:grid;gap:12px}
+.daycard{display:grid;grid-template-columns:112px minmax(0,1fr);gap:0;overflow:hidden;padding:0;text-decoration:none;height:124px}
+.daycard img{width:112px;height:124px;object-fit:cover}
+.daycard h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.daycard div{padding:12px 14px}
+.daycard h3{font-size:17px;margin:4px 0}
+.daycard p{margin:0;font-size:13px;color:var(--mute)}
+.tag{font-size:12px;font-weight:700;color:var(--red)}
+.seg{position:sticky;top:0;z-index:5;display:flex;gap:6px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.seg button{flex:1;min-height:44px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;font:600 15px/1 inherit;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+:root[data-theme=dark] .seg button[aria-pressed=true]{background:var(--gold);color:#16263A;border-color:var(--gold)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .seg button[aria-pressed=true]{background:var(--gold);color:#16263A;border-color:var(--gold)}}
+.cost{margin:14px 16px 0;font-size:14px;color:var(--mute)}
+</style>
+
+<style>
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;padding:14px 0;border-bottom:1px dashed var(--line)}
+.tl li:last-child{border-bottom:0}
+.tl time{font:800 18px/1.35 Georgia,serif;color:var(--teal);white-space:nowrap}
+.tl h3{font:700 17px/1.45 inherit;font-family:inherit}
+.tl p{margin:3px 0 0;font-size:15px;color:var(--mute)}
+.tl .wet{margin-top:6px;font-size:14px;color:var(--teal)}
+.tl li.star{background:linear-gradient(90deg,color-mix(in srgb,var(--gold) 28%,transparent),transparent);border-radius:12px;padding-inline:8px;margin-inline:-8px}
+.tl li.star time{color:var(--red)}
+.tl li.now{outline:2px solid var(--red);outline-offset:4px;border-radius:10px}
+.mv{display:grid;gap:10px}
+.mv .card{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px}
+.mv time{font:700 15px/1.5 Georgia,serif;color:var(--mute)}
+.mv h3{font:700 16px/1.4 inherit;font-family:inherit;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.mv p{margin:4px 0 0;font-size:14px;color:var(--mute)}
+.chip{display:inline-block;font:700 13px/1 inherit;color:#fff;border-radius:6px;padding:5px 8px;white-space:nowrap}
+.c-mrt{background:#C2412D}.c-walk{background:#2D6E64}.c-grab{background:#1E2A38}
+:root[data-theme=dark] .c-grab{background:#3A4A5E}
+.legend{font-size:13px;color:var(--mute);margin:10px 0 0}
+</style>
+
+<style>
+.spots{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media(min-width:560px){.spots{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.spot{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.spot img{width:100%;aspect-ratio:16/10;object-fit:cover;background:var(--line)}
+.spot div{padding:12px 14px 14px}
+.spot h3{font:700 17px/1.4 inherit;font-family:inherit;display:flex;gap:8px;align-items:center}
+.spot p{margin:4px 0 0;font-size:15px;color:var(--mute)}
+.k{font:700 12px/1 inherit;color:#fff;border-radius:5px;padding:4px 6px;flex:none}
+.k-eat{background:var(--red)}.k-see{background:var(--teal)}
+.notes{margin:18px 16px 0;padding:14px 16px;border-radius:16px;background:var(--sky)}
+.notes h3{font-size:16px;margin-bottom:6px}
+.notes ul{margin:0;padding-left:20px}.notes li{margin:4px 0;font-size:15px}
+.concert{margin:18px 16px 0;border-radius:18px;overflow:hidden;background:var(--navy);color:#fff}
+.concert img{width:100%;aspect-ratio:4/3;object-fit:cover;object-position:50% 20%}
+.concert div{padding:14px 16px 16px}
+.concert h3{color:var(--gold);font-size:20px}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pills span{border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:6px 11px;font-size:14px}
+.concert p{font-size:14px;opacity:.8;margin:10px 0 0}
+</style>
+
+<style>
+.jump{display:flex;gap:8px;overflow-x:auto;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);scrollbar-width:none}
+.jump a{flex:none;text-decoration:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:9px 14px;font-size:14px;font-weight:600;min-height:40px}
+.pics{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:0 16px 4px}
+.pics figure{flex:0 0 82%;margin:0;scroll-snap-align:start;border-radius:14px;overflow:hidden;position:relative}
+.pics img{width:100%;aspect-ratio:4/3;object-fit:cover}
+.pics figcaption{position:absolute;left:8px;bottom:8px;background:rgba(16,27,40,.75);color:#fff;font-size:13px;padding:4px 8px;border-radius:6px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.tags span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:14px}
+.rows{display:grid;gap:0}
+.rows div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.rows div:last-child{border:0}
+.rows b{font-weight:700}.rows small{display:block;color:var(--mute);font-size:13px}
+.rows em{font-style:normal;font-weight:700;color:var(--teal);white-space:nowrap}
+.map{background:#fff;border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+.map{overflow-x:auto}.mapin{min-width:640px}.map svg{display:block;width:100%;height:auto}
+.line{display:inline-block;font:700 12px/1 inherit;color:#fff;border-radius:5px;padding:4px 6px;margin-left:4px}
+.l-DT{background:#005EC4}.l-EW{background:#009645}.l-NE{background:#9900AA}.l-CC{background:#FA9E0D}.l-Grab{background:#1E2A38}
+.food{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.food a{text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.food img{width:100%;aspect-ratio:1/1;object-fit:cover}
+.food b{display:block;padding:8px 10px 0;font-size:15px}
+.food span{display:block;padding:2px 10px 10px;font-size:12px;color:var(--mute)}
+.warn{background:var(--red);color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;margin-top:10px}
+.sv{border-left:5px solid var(--teal)}.sv.y{border-left-color:var(--gold)}
+.sv p{margin:2px 0 0;font-size:14px;color:var(--mute)}.sv small{color:var(--teal);font-weight:700}
+.stack{display:grid;gap:10px}
+.rain{display:grid;grid-template-columns:96px minmax(0,1fr);overflow:hidden;padding:0}
+.rain img{width:96px;height:100%;min-height:130px;object-fit:cover;align-self:stretch}
+.rain div{padding:12px 14px}.rain h3{font-size:16px;margin-bottom:4px}.rain p{margin:0;font-size:14px}
+.steps{list-style:none;margin:0;padding:0;border-left:3px solid var(--line);margin-left:6px}
+.steps li{position:relative;padding:0 0 16px 18px}
+.steps li::before{content:"";position:absolute;left:-9px;top:5px;width:15px;height:15px;border-radius:50%;background:var(--card);border:3px solid var(--red)}
+.steps li:first-child::before{background:var(--teal);border-color:var(--teal)}
+.steps b{color:var(--red)}.steps li:first-child b{color:var(--teal)}
+.steps p{margin:2px 0 0;font-size:14px;color:var(--mute)}
+.check label{display:flex;gap:12px;align-items:center;min-height:48px;padding:6px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.check input{width:22px;height:22px;accent-color:var(--teal);flex:none}
+.check input:checked+span{text-decoration:line-through;color:var(--mute)}
+.songs{counter-reset:s;list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
+.songs li{counter-increment:s;font-size:14px}.songs li b{display:block;font-size:15px}
+.songs li::before{content:counter(s,decimal-leading-zero);color:var(--red);font:700 12px Georgia,serif;margin-right:6px}
+.small{font-size:13px;color:var(--mute);margin:10px 0 0}
+.foot{padding:26px 16px 10px;text-align:center;color:var(--mute);font-size:13px}
+</style>
+
+<style>
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--navy);padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(0,0,0,.15)}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;color:#C9D2DC;text-decoration:none;font-size:12px;border-radius:10px}
+nav.tabs a b{font:700 15px/1.1 Georgia,"Noto Serif TC",serif;color:#fff}
+nav.tabs a[aria-current=page]{background:rgba(233,196,106,.16)}
+nav.tabs a[aria-current=page] b{color:var(--gold)}
+nav.tabs a:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+</style>
+<nav class="tabs" aria-label="分頁">
+  <a href="#home"><b>☀</b>總覽</a>
+  <a href="#d1"><b>Day 1</b>1/6</a>
+  <a href="#d2"><b>Day 2</b>1/7</a>
+  <a href="#d3"><b>Day 3</b>1/8</a>
+  <a href="#d4"><b>Day 4</b>1/9</a>
+  <a href="#more"><b>＋</b>更多</a>
+</nav>
+
+<script src="data.js"></script>
+<script>
+{
+const T = window.TRIP, app = document.getElementById('app');
+const IMG = k => `img/${k}.jpg`;
+const gmap = q => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
+const link = (name, q) => `<a href="${gmap(q)}" target="_blank" rel="noopener">${name}</a>`;
+const rich = s => s.replace(/\[([^|\]]+)\|([^\]]+)\]/g, (m, a, b) => link(a, b));
+const MODE = { mrt: 'c-mrt', walk: 'c-walk', grab: 'c-grab' };
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch (e) { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} } };
+
+function localYMD() { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()] }
+function todayDay() { const [y, m, d] = localYMD(); if (y === 2027 && m === 1 && d >= 6 && d <= 9) return 'd' + (d - 5); return null }
+
+function home() {
+  const td = todayDay();
+  return `
+  <header class="hero"><img src="${IMG('3bd7')}" alt="濱海灣金沙夜景"><div class="in">
+    <div class="kick">周杰倫 嘉年華Ⅱ 世界巡迴演唱會・新加坡站</div>
+    <h1>晴天 新加坡</h1><p>${T.dates}・住梧槽 Rochor・1/8 20:00 國家體育場</p>
+  </div></header>
+  <div class="wrap">
+  ${td ? `<section class="sec"><a class="card daycard" href="#${td}" style="display:block;padding:14px 16px;background:var(--red);color:#fff;border-color:var(--red)"><b>今天是 ${T.days.find(d => d.id === td).date}</b>，點這裡看今天的行程 →</a></section>` : ''}
+  <section class="sec facts"><h2>航班與住宿</h2><div class="grid2">
+    ${T.flights.map(f => `<div class="card"><span>${f.route}</span><b>${f.no}</b><i>${f.time}</i></div>`).join('')}
+    <div class="card" style="grid-column:1/-1"><span>住三晚</span><b>${link(T.hotel.name, T.hotel.q)}</b><i>${T.hotel.addr}・入住 1/6 15:00 起、退房 1/9 12:00 前</i></div>
+  </div></section>
+  <section class="sec"><h2>四天這樣玩</h2><p class="sub">演唱會剛好在第三天，點進去看每天的行程、交通和景點</p><div class="daylist">
+    ${T.days.map(d => `<a class="card daycard" href="#${d.id}"><img src="${IMG(d.hero)}" alt="" loading="lazy"><div><span class="tag">${d.label}・${d.date}</span><h3>${d.title}</h3><p>♪〈${d.song}〉</p></div></a>`).join('')}
+  </div></section>
+  <section class="sec"><h2>旅程歌單</h2><p class="sub">每一天都配一首周董的歌名，真正的演唱會歌單以當晚為準</p><ol class="songs">
+    ${T.setlist.map(s => `<li><b>〈${s[0]}〉</b>${s[1]}</li>`).join('')}
+  </ol></section>
+  <p class="foot">期待這次旅程，預祝一切順利，一起圓夢 ☀</p>
+  </div>`;
+}
+
+function day(d, tab) {
+  const now = todayDay() === d.id ? (() => { const n = new Date(); return n.getHours() * 60 + n.getMinutes() })() : -1;
+  let cur = -1; if (now >= 0) d.plan.forEach((p, i) => { const [h, m] = p[0].split(':').map(Number); if (h * 60 + m <= now) cur = i });
+  const plan = `<ol class="tl">${d.plan.map((p, i) => `<li class="${p[4] || ''} ${i === cur ? 'now' : ''}"><time>${p[0]}</time><div><h3>${rich(p[1])}</h3><p>${p[2]}</p>${p[3] ? `<div class="wet">${p[3]}</div>` : ''}</div></li>`).join('')}</ol>`;
+  const moves = `<div class="mv">${d.moves.map(m => `<div class="card"><time>${m[0]}</time><div><h3>${m[1]} <span class="chip ${MODE[m[2]]}">${m[3]}</span></h3><p>${m[4]}</p></div></div>`).join('')}</div>
+    <p class="legend">地鐵「全程」包含走到車站和等車；走路時間是大概的，出門前再用 Google 地圖查一下。</p>`;
+  const spots = `<div class="spots">${d.spots.map(s => `<article class="spot"><img src="${IMG(s[0])}" alt="${s[2]}" loading="lazy"><div><h3><span class="k k-${s[1]}">${s[1] === 'eat' ? '吃' : '看'}</span>${link(s[2], s[3])}</h3><p>${s[4]}</p></div></article>`).join('')}</div><p class="legend">照片是同類景點或菜色示意；點名稱就能開 Google 地圖。</p>`;
+  const concert = d.concert ? `<section class="concert"><img src="${IMG(d.concert.img)}" alt="周杰倫" loading="lazy"><div><h3>今晚的主角：周杰倫</h3><div class="pills">${d.concert.bring.map(b => `<span>${b}</span>`).join('')}</div><p>${d.concert.note}</p></div></section>` : '';
+  const body = tab === 'move' ? moves : tab === 'spots' ? spots : plan;
+  return `
+  <header class="hero day-hero"><img src="${IMG(d.hero)}" alt=""><div class="in">
+    <span class="badge">${d.label}</span><span class="kick">${d.date}　♪〈${d.song}〉</span>
+    <h1>${d.title}</h1>
+  </div></header>
+  <div class="seg" role="group" aria-label="切換內容">
+    <button data-tab="plan" aria-pressed="${tab === 'plan'}">行程</button>
+    <button data-tab="move" aria-pressed="${tab === 'move'}">交通</button>
+    <button data-tab="spots" aria-pressed="${tab === 'spots'}">景點美食</button>
+  </div>
+  <div class="wrap">
+    <p class="cost">${d.cost}</p>
+    <section class="sec" style="padding-top:8px">${body}</section>
+    ${tab === 'plan' ? concert : ''}
+    ${tab === 'plan' ? `<aside class="notes"><h3>小提醒</h3><ul>${d.notes.map(n => `<li>${n}</li>`).join('')}</ul></aside>` : ''}
+  </div>`;
+}
+
+function more() {
+  const H = T.hotel, done = store.get('sg-pack', {});
+  return `
+  <nav class="jump" aria-label="快速跳轉">
+    ${[['hotel', '飯店'], ['mrt', '地鐵'], ['food', '必吃'], ['near', '步行圈'], ['gift', '伴手禮'], ['rain', '雨天'], ['prep', '出發前']].map(j => `<a href="#more" data-to="${j[0]}">${j[1]}</a>`).join('')}
+  </nav>
+  <div class="wrap">
+  <section class="sec" id="hotel"><h2>${link(H.name, H.q)}</h2><p class="sub">這三晚的家，就在梧槽站旁・${H.addr}</p>
+    <div class="pics">${H.imgs.map(i => `<figure><img src="${IMG(i[0])}" alt="${i[1]}" loading="lazy"><figcaption>${i[1]}</figcaption></figure>`).join('')}</div>
+    <div class="grid2 facts" style="margin-top:12px">${H.facts.map((f, i) => `<div class="card" ${i === 2 ? 'style="grid-column:1/-1"' : ''}><span>${f[0]}</span><b>${f[1]}</b><i>${f[2]}</i></div>`).join('')}</div>
+    <div class="tags">${H.tags.map(t => `<span>${t}</span>`).join('')}</div>
+    <div class="card rows">${H.near.map(n => `<div><span><b>${n[0]}</b><small>${n[2]}</small></span><em>${n[1]}</em></div>`).join('')}</div>
+    <p class="small">${H.note}</p>
+  </section>
+  <section class="sec" id="mrt"><h2>地鐵：上車前先看方向</h2><p class="sub">這幾天就搭這四條線</p>
+    <div class="map"><div class="mapin"><svg viewBox="0 0 1120 720" xmlns="http://www.w3.org/2000/svg" font-family="Noto Sans TC, PingFang TC, sans-serif" role="img" aria-label="新加坡市中心地鐵示意圖"><rect width="1120" height="720" rx="24" fill="#FCFAF5"/><path d="M640 720 Q 700 600 800 560 Q 900 520 1120 560 L 1120 720 Z" fill="#DCE7EC"/><path d="M180 470 Q 300 440 380 440 Q 520 430 640 470 Q 690 490 760 500" stroke="#C9D8DF" stroke-width="14" fill="none" stroke-linecap="round"/><path d="M800 420 Q 880 380 960 360 Q 1040 340 1120 345" stroke="#C9D8DF" stroke-width="18" fill="none" stroke-linecap="round"/><polyline points="380,110 500,170 600,230 720,310 720,430 610,510 490,530 370,490" fill="none" stroke="#005EC4" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><polyline points="330,650 470,620 560,410 600,230" fill="none" stroke="#009645" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><polyline points="380,110 230,250 250,400 370,490" fill="none" stroke="#9900AA" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><polyline points="230,250 400,300 615,350 720,310 830,250 940,290 1040,230" fill="none" stroke="#FA9E0D" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><path d="M600 230 L 690 175" stroke="#009645" stroke-width="12" stroke-dasharray="4 14" stroke-linecap="round"/><text x="700" y="168" font-size="20" fill="#009645" font-weight="700">往 Pasir Ris →</text><path d="M380 110 L 300 60" stroke="#005EC4" stroke-width="12" stroke-dasharray="4 14" stroke-linecap="round"/><text x="290" y="44" font-size="20" fill="#005EC4" font-weight="700" text-anchor="end">← 往 Bukit Panjang</text><path d="M370 490 L 370 580" stroke="#9900AA" stroke-width="12" stroke-dasharray="4 14" stroke-linecap="round"/><text x="356" y="604" text-anchor="end" font-size="20" fill="#9900AA" font-weight="700">往 HarbourFront ↓</text><circle cx="380" cy="110" r="9" fill="#FFFFFF" stroke="#1E2A38" stroke-width="4"/><text x="394" y="90" text-anchor="start" font-size="20" font-weight="500" fill="#5E6672">NE7 站<tspan font-size="15" font-weight="500" fill="#6B7684" dx="6">竹腳中心旁</tspan></text><circle cx="500" cy="170" r="14" fill="#FFFFFF" stroke="#1E2A38" stroke-width="6"/><text x="514" y="148" text-anchor="start" font-size="24" font-weight="700" fill="#1E2A38">梧槽<tspan font-size="17" font-weight="500" fill="#6B7684" dx="6">Rochor</tspan></text><circle cx="600" cy="230" r="14" fill="#FFFFFF" stroke="#1E2A38" stroke-width="6"/><text x="622" y="238" text-anchor="start" font-size="24" font-weight="700" fill="#1E2A38">武吉士<tspan font-size="17" font-weight="500" fill="#6B7684" dx="6">Bugis</tspan></text><circle cx="720" cy="310" r="14" fill="#FFFFFF" stroke="#1E2A38" stroke-width="6"/><text x="736" y="356" text-anchor="start" font-size="24" font-weight="700" fill="#1E2A38">寶門廊<tspan font-size="17" font-weight="500" fill="#6B7684" dx="6">Promenade</tspan></text><circle cx="720" cy="430" r="9" fill="#FFFFFF" stroke="#1E2A38" stroke-width="4"/><text x="742" y="438" text-anchor="start" font-size="20" font-weight="500" fill="#5E6672">海灣舫<tspan font-size="15" font-weight="500" fill="#6B7684" dx="6">Bayfront</tspan></text><circle cx="610" cy="510" r="14" fill="#FFFFFF" stroke="#1E2A38" stroke-width="6"/><text x="630" y="552" text-anchor="start" font-size="24" font-weight="700" fill="#1E2A38">市中心<tspan font-size="17" font-weight="500" fill="#6B7684" dx="6">Downtown</tspan></text><circle cx="370" cy="490" r="14" fill="#FFFFFF" stroke="#1E2A38" stroke-width="6"/><text x="354" y="530" text-anchor="end" font-size="24" font-weight="700" fill="#1E2A38">牛車水<tspan font-size="17" font-weight="500" fill="#6B7684" dx="6">Chinatown</tspan></text><circle cx="230" cy="250" r="9" fill="#FFFFFF" stroke="#1E2A38" stroke-width="4"/><text x="212" y="258" text-anchor="end" font-size="20" font-weight="500" fill="#5E6672">多美歌<tspan font-size="15" font-weight="500" fill="#6B7684" dx="6">Dhoby Ghaut</tspan></text><circle cx="250" cy="400" r="14" fill="#FFFFFF" stroke="#1E2A38" stroke-width="6"/><text x="230" y="408" text-anchor="end" font-size="24" font-weight="700" fill="#1E2A38">克拉碼頭<tspan font-size="17" font-weight="500" fill="#6B7684" dx="6">Clarke Quay</tspan></text><circle cx="330" cy="650" r="14" fill="#FFFFFF" stroke="#1E2A38" stroke-width="6"/><text x="310" y="658" text-anchor="end" font-size="24" font-weight="700" fill="#1E2A38">丹戎巴葛<tspan font-size="17" font-weight="500" fill="#6B7684" dx="6">Tanjong Pagar</tspan></text><circle cx="470" cy="620" r="14" fill="#FFFFFF" stroke="#1E2A38" stroke-width="6"/><text x="492" y="628" text-anchor="start" font-size="24" font-weight="700" fill="#1E2A38">萊佛士坊<tspan font-size="17" font-weight="500" fill="#6B7684" dx="6">Raffles Place</tspan></text><circle cx="940" cy="290" r="14" fill="#FFFFFF" stroke="#1E2A38" stroke-width="6"/><text x="956" y="336" text-anchor="start" font-size="24" font-weight="700" fill="#1E2A38">體育場<tspan font-size="17" font-weight="500" fill="#6B7684" dx="6">Stadium</tspan></text><circle cx="1040" cy="230" r="14" fill="#FFFFFF" stroke="#1E2A38" stroke-width="6"/><text x="1054" y="206" text-anchor="end" font-size="24" font-weight="700" fill="#1E2A38">蒙巴登<tspan font-size="17" font-weight="500" fill="#6B7684" dx="6">Mountbatten</tspan></text><g transform="translate(380,216)"><rect x="-8" y="-30" width="118" height="42" rx="21" fill="#C2412D"/><text x="51" y="-1" text-anchor="middle" font-size="22" font-weight="700" fill="#F6F2EA">★ 飯店</text></g><path d="M486,200 L 492,182" stroke="#C2412D" stroke-width="3"/><text x="620" y="580" font-size="19" fill="#8A7F70" font-style="italic">魚尾獅・老巴剎</text><text x="800" y="470" font-size="19" fill="#8A7F70" font-style="italic">濱海灣花園・金沙</text><text x="110" y="440" font-size="19" fill="#8A7F70" font-style="italic">福康寧</text><text x="240" y="690" font-size="19" fill="#8A7F70" font-style="italic">麥士威・菠蘿包</text><text x="500" y="668" font-size="19" fill="#8A7F70" font-style="italic">CapitaSpring</text><path d="M280 448 Q 380 438 520 436 Q 640 466 760 500" stroke="#1E2A38" stroke-width="4" stroke-dasharray="10 8" fill="none"/><text x="420" y="424" font-size="20" font-weight="700" fill="#1E2A38">⛴ 1/7 晚 遊船</text><text x="622" y="108" font-size="19" fill="#8A7F70" font-style="italic">椰子俱樂部・哈芝巷・DUO</text><text x="1100" y="70" text-anchor="end" font-size="21" font-weight="700" fill="#1E2A38">樟宜機場 →</text><text x="1100" y="96" text-anchor="end" font-size="18" fill="#5E6672">1/9 搭 Grab 約 25 分</text></svg></div></div><p class="small" style="margin-top:6px">← 地圖可以左右滑動 →</p>
+    <div class="card rows" style="margin-top:10px">${T.mrtLegs.map(l => `<div><span><b>${l[1]}</b><small>${l[3]}</small></span><em style="color:var(--mute)">${l[0]}<br>${l[2].map(x => `<span class="line l-${x}">${x}</span>`).join('')}</em></div>`).join('')}</div>
+    <p class="small">${T.mrtTips}</p>
+  </section>
+  <section class="sec" id="food"><h2>必吃八道</h2><p class="sub">價格是每人大概的花費；照片只是參考</p>
+    <div class="food">${T.food.map(f => `<a href="${gmap(f[2])}" target="_blank" rel="noopener"><img src="${IMG(f[0])}" alt="${f[1]}" loading="lazy"><b>${f[1]}</b><span>${f[3]}</span></a>`).join('')}</div>
+  </section>
+  <section class="sec" id="near"><h2>飯店周圍美食步行圈</h2>
+    <div class="card rows">${T.nearby.map(n => `<div><span><b>${link(n[0], n[1])}</b><small>${n[2]}</small></span><em></em></div>`).join('')}</div>
+  </section>
+  <section class="sec" id="gift"><h2>伴手禮清單</h2><p class="sub">綠色在慕達發或超市買，黃色在機場買</p>
+    <div class="stack">${T.souvenirs.map(s => `<div class="card sv ${s[3]}"><b>${s[0]}</b> <small>${s[1]}</small><p>${s[2]}</p></div>`).join('')}</div>
+    <div class="warn">${T.souvenirWarn}</div>
+  </section>
+  <section class="sec" id="rain"><h2>雨天備案</h2><p class="sub">${T.rainTip}</p>
+    <div class="stack">${T.rain.map(r => `<div class="card rain"><img src="${IMG(r[0])}" alt=""><div><h3>${r[1]}</h3><p>${rich(r[2])}</p></div></div>`).join('')}</div>
+  </section>
+  <section class="sec" id="prep"><h2>出發前時程表</h2>
+    <ol class="steps">${T.timeline.map(t => `<li><b>${t[0]}</b>　${t[1]}<p>${t[2]}</p></li>`).join('')}</ol>
+    <h3 style="font-size:18px;margin:8px 0 4px">行李必帶清單</h3><p class="small" style="margin:0 0 6px">勾選會記在這支手機上</p>
+    <div class="check">${T.packing.map((p, i) => `<label><input type="checkbox" data-pack="${i}" ${done[i] ? 'checked' : ''}><span>${p}</span></label>`).join('')}</div>
+  </section>
+  <p class="foot">${T.credits}</p>
+  </div>`;
+}
+
+let dayTab = store.get('sg-tab', 'plan');
+function render() {
+  const h = (location.hash || '#home').slice(1);
+  const d = T.days.find(x => x.id === h);
+  app.innerHTML = d ? day(d, dayTab) : h === 'more' ? more() : home();
+  document.querySelectorAll('nav.tabs a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + (d || h === 'more' ? h : 'home') ? 'page' : 'false'));
+  document.title = (d ? d.date + ' ' : h === 'more' ? '更多・' : '') + '晴天・新加坡';
+  window.scrollTo(0, 0);
+}
+app.addEventListener('click', e => {
+  const b = e.target.closest('[data-tab]');
+  if (b) { dayTab = b.dataset.tab; store.set('sg-tab', dayTab); const y = window.scrollY; render(); const seg = document.querySelector('.seg'); if (seg) window.scrollTo(0, Math.min(y, seg.offsetTop)); return }
+  const j = e.target.closest('[data-to]');
+  if (j) { e.preventDefault(); const el = document.getElementById(j.dataset.to); if (el) el.scrollIntoView({ behavior: 'smooth' }) }
+});
+app.addEventListener('change', e => {
+  const c = e.target.closest('[data-pack]'); if (!c) return;
+  const done = store.get('sg-pack', {}); done[c.dataset.pack] = c.checked; store.set('sg-pack', done);
+});
+window.addEventListener('hashchange', render);
+if (!location.hash) { const td = todayDay(); if (td) location.hash = td }
+render();
+if ('serviceWorker' in navigator && location.protocol === 'https:') { try { navigator.serviceWorker.register('sw.js').catch(() => {}) } catch (e) {} }
+}
+</script>
+</body>
+</html>
